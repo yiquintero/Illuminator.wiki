@@ -6,7 +6,7 @@ The parallel execution feature distributes simulation workloads across multiple 
 
 ## Overview
 
-The feature introduces two complementary functions in the illuminator.parallel_scenarios module:
+The feature introduces two complementary functions in the `illuminator.parallel_scenarios` module:
 
 | Function | Description |
 |----------|-------------|
@@ -38,26 +38,59 @@ simlist = [
 run_parallel(simlist, create_scenario_files=True)
 ```
 
-To launch in parallel, use `mpirun` or your cluster’s job scheduler:
+To launch in parallel with 4 processors, use `mpirun` or your cluster’s job scheduler:
 ```
 mpirun -np 4 python run_my_sims.py
 ```
 
 ### 2. Using a Multi-Parameter Scenario File
 
+The Illuminator also supports concurrently running multiple model parameter combinations from a single YAML scenario file. This approach has the upside of performing many simulations without manually creating separate files. This functionality is provided in `run_parallel_file(scenario_file)`
+
+The function:
+- Expands all parameter/state combinations automatically.
+- Writes derived scenario YAMLs to disk (e.g., myscenario_1.yaml, myscenario_2.yaml, ...).
+- Executes simulations in parallel; each processor (MPI rank) runs a unique subset of simulations.
+- Generates a lookup table (scenariotable.csv) summarizing the parameter combinations.
+
+
 #### YAML Schema for Multi-Parameters
-To define multiple parameter values in a single scenario, use a `multi_parameters` section under each model. Each entry in multi_parameters specifies either a `list` or a `range` of values to iterate over. You can vary as many parameters across as many models as you like.
+To define multiple parameter values in a single scenario, use a `multi_parameters` section under each model. Each entry in multi_parameters specifies either a `list` or a `range` of values to iterate over. If you use a range, it must define integer values for the minimum, maximum, and step. Lists can include floating-point numbers. You can vary as many parameters across as many models as you like.
 
 When `align_parameters` is set to `True`, the corresponding parameter lists are combined by index (aligned). When set to `False`, all possible combinations are generated (Cartesian product).
 
-The function:
-Expands all parameter/state combinations automatically.
-Writes derived scenario YAMLs to disk (e.g., myscenario_001.yaml, myscenario_002.yaml, ...).
-Executes each simulation on a separate MPI rank.
-Generates a lookup table (scenariotable.csv) summarizing the parameter combinations.
+For example, depending on the `align_parameters` setting, the following example would produce:
+True → Generates 2 scenarios: (1000, 80) and (1500, 90)
+(requires equal-length lists)
+False → Generates 4 scenarios: (1000, 80), (1000, 90), (1500, 80), (1500, 90)
 
+```yaml
+scenario:
+  name: "Neighborhood_scenario1"
+  start_time: '2007-07-02 00:00:00'
+  end_time: '2007-07-02 23:45:00'
+  time_resolution: 900
+  align_parameters: True
 
-
+models:
+  - name: Battery1
+    type: Battery
+    parameters:
+      max_p: 500
+      min_p: -500
+      discharge_efficiency: 90
+      soc_min: 10
+      soc_max: 90
+    multi_parameters:
+      max_energy: [1000, 1500] # List
+      charge_efficiency: range(80, 90, 10) # range (min=80, max=90, step=5)
+    inputs:
+      ...
+    outputs:
+      ...
+    states:
+      ...
+```
 
 ## Run locally
 
