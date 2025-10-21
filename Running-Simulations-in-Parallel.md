@@ -39,30 +39,33 @@ run_parallel(simlist, create_scenario_files=True)
 ```
 
 To launch in parallel with 4 processors, use `mpirun` or your cluster’s job scheduler:
-```
+```bash
 mpirun -np 4 python run_my_sims.py
 ```
 
 ### 2. Using a Multi-Parameter Scenario File
 
-The Illuminator also supports concurrently running multiple model parameter combinations from a single YAML scenario file. This approach has the upside of performing many simulations without manually creating separate files. This functionality is provided in `run_parallel_file(scenario_file)`
+The Illuminator also supports concurrently running multiple model parameter combinations from a single YAML scenario file. This approach has the upside of performing many simulations without manually creating separate scenario files. This functionality is provided in the function `run_parallel_file(scenario_file)`.
 
 The function:
-- Expands all parameter/state combinations automatically.
-- Writes derived scenario YAMLs to disk (e.g., myscenario_1.yaml, myscenario_2.yaml, ...).
-- Executes simulations in parallel; each processor (MPI rank) runs a unique subset of simulations.
-- Generates a lookup table (scenariotable.csv) summarizing the parameter combinations.
+- Expands all parameter/state combinations automatically
+- Writes derived scenario YAMLs to disk (e.g., myscenario_1.yaml, myscenario_2.yaml, ...)
+- Executes simulations in parallel; each processor (MPI rank) runs a unique subset of simulations
+- Generates a lookup table (scenariotable.csv) summarizing the parameter combinations
 
+To run the simulations defined in a multi-parameter scenario file use `mpirun` or your cluster’s job scheduler:
+```bash
+mpirun -np 8 illuminator scenario run_parallel myscenario.yaml
+```
 
 #### YAML Schema for Multi-Parameters
 To define multiple parameter values in a single scenario, use a `multi_parameters` section under each model. Each entry in multi_parameters specifies either a `list` or a `range` of values to iterate over. If you use a range, it must define integer values for the minimum, maximum, and step. Lists can include floating-point numbers. You can vary as many parameters across as many models as you like.
 
-When `align_parameters` is set to `True`, the corresponding parameter lists are combined by index (aligned). When set to `False`, all possible combinations are generated (Cartesian product).
+An optional `align_parameters` key under the scenario section specifies how the mulit_parameters should be combined. When set to `True`, the corresponding parameter lists or ranges are combined by index (aligned). This option requires all lists or ranges to be of equal length. When set to `False`, all possible parameter combinations are generated (Cartesian product). If align_parameters is not defined, it is set to False by default.
 
 For example, depending on the `align_parameters` setting, the following example would produce:
-True → Generates 2 scenarios: (1000, 80) and (1500, 90)
-(requires equal-length lists)
-False → Generates 4 scenarios: (1000, 80), (1000, 90), (1500, 80), (1500, 90)
+- True → Generates 2 scenarios: (1000, 80) and (1500, 90)
+- False → Generates 4 scenarios: (1000, 80), (1000, 90), (1500, 80) and (1500, 90)
 
 ```yaml
 scenario:
