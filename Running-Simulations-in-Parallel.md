@@ -159,5 +159,84 @@ pip install .
 mpirun -np 4 illuminator scenario run_parallel myscenario.yaml
 ```
 
-
 ## Run in DelftBlue
+
+Although the following example is tailored for the DelftBlue cluster, the setup can be easily adapted for any other HPC clusters. The example demonstrates how to submit a SLURM job that executes the Illuminator's run_parallel command.
+
+### Initial setup
+
+The initial setup of configuring conda and creating the illuminator environment need to be done only once. 
+
+```shell
+# Connect to the cluster
+ssh netid@login.delftblue.tudelft.nl
+
+# Load miniconda module
+module load miniconda3
+
+# Optional: make conda install packages in /scratch instead of /home
+# https://doc.dhpc.tudelft.nl/delftblue/howtos/conda/
+mkdir -p /scratch/${USER}/.conda
+ln -s /scratch/${USER}/.conda $HOME/.conda
+
+# Clone the Illuminator repository
+cd scratch/${USER} # optional: work in the /scratch partition as /home only has 30GB of storage per user
+git clone https://github.com/Illuminator-team/Illuminator.git
+cd Illuminator
+
+# Checkout the dev-mpi-prallel branch (parallel feature currently only available there)
+git checkout dev-mpi-parallel
+
+# Install the dependencies in a Conda environment
+conda env create -f environment.yml
+conda activate illuminator
+
+# Uninstall the illuminator that comes from environment.yml (from PyPi)
+pip uninstall illuminator
+
+# Build and install illuminator from the dev-mpi-parallel branch
+pip install .
+
+
+```
+
+### Submit a job
+
+Create a multi-parameter scenario file, e.g. `myscenario.yml`. In the same directory, create a job submission script, e.g. `run_illuminator.sh`:
+```
+#!/bin/bash
+#SBATCH --job-name="illum"
+#SBATCH --time=00:30:00        # max job runtime in hh:mm:ss
+#SBATCH --ntasks=1             # num of processes (MPI ranks)
+#SBATCH --cpus-per-task=1      # num threads per MPI process (irrelevant for now)
+#SBATCH --mem-per-cpu=1G
+#SBATCH --partition=compute
+ 
+# Load required modules:
+module load miniconda3
+module load 2025
+module load openmpi
+ 
+# Reset any pre-existing conda nesting
+# https://doc.dhpc.tudelft.nl/delftblue/Python/#conda
+unset CONDA_SHLVL
+source "$(conda info --base)/etc/profile.d/conda.sh"
+ 
+# Activate illuminator conda environment
+#conda env create -f ../../environment.yml
+conda activate illuminator
+ 
+# Run simulations in multi-parameter scenario file, in parallel using MPI
+srun illuminator scenario run_parallel myscenario.yml
+ 
+# Deactivate environment
+conda deactivate
+ 
+# Optional: print job efficiency summary
+seff $SLURM_JOB_ID
+```
+
+Submit the job with:
+```
+sbatch run_illuminator.sh
+```
