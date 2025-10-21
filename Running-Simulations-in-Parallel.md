@@ -11,7 +11,7 @@ The feature introduces two complementary functions in the `illuminator.parallel_
 | Function | Description |
 |----------|-------------|
 | `run_parallel(simlist, create_scenario_files=False)` | Runs a list of pre-configured `Simulation` objects in parallel. Optionally writes a scenario YAML file for each simulation. |
-| `run_parallel_file(scenario_file)` | Expands a multi-parameter scenario YAML file into individual simulations and runs them in parallel. Generates scenario YAML files and a lookup table summarizing parameter combinations. Can be accessed from the cli app via `illuminator scenario run_parallel <myscenario.yaml>`|
+| `run_parallel_file(scenario_file)` | Expands a multi-parameter scenario YAML file into individual simulations and runs them in parallel. Generates scenario YAML files and a lookup table summarizing parameter combinations. Can be accessed from the CLI app via `illuminator scenario run_parallel <myscenario.yaml>`|
 
 Both functions internally manage MPI rank assignment and ensure that each process runs a unique subset of the total simulations. If there are more simulations than MPI processes, simulations are distributed evenly across ranks. If fewer simulations exist, extra ranks remain idle.
 
@@ -45,15 +45,15 @@ mpirun -np 4 python run_my_sims.py
 
 ### 2. Using a Multi-Parameter Scenario File
 
-The Illuminator also supports concurrently running multiple model parameter combinations from a single YAML scenario file. This approach has the upside of performing many simulations without manually creating separate scenario files. This functionality is provided in the function `run_parallel_file(scenario_file)`.
+The Illuminator also supports concurrently running multiple model parameter combinations from a single YAML scenario file. This approach has the upside of performing many simulations without manually creating separate scenario files. 
 
-The function:
+The function `run_parallel_file(scenario_file)`:
 - Expands all parameter/state combinations automatically
 - Writes derived scenario YAMLs to disk (e.g., myscenario_1.yaml, myscenario_2.yaml, ...)
 - Executes simulations in parallel; each processor (MPI rank) runs a unique subset of simulations
 - Generates a lookup table (scenariotable.csv) summarizing the parameter combinations
 
-To run the simulations defined in a multi-parameter scenario file use `mpirun` or your cluster’s job scheduler:
+To run the simulations defined in a multi-parameter scenario file with 8 processors use `mpirun` or your cluster’s job scheduler:
 ```bash
 mpirun -np 8 illuminator scenario run_parallel myscenario.yaml
 ```
@@ -95,6 +95,69 @@ models:
       ...
 ```
 
+#### Lookup Table and Output Files
+When `run_parallel_file()` executes:
+- A file named `scenariotable.csv` is automatically generated in the output directory. This file maps each simulation ID to its corresponding parameter values, allowing easy reference between results and scenario configuration.
+- In the YAML scenario file, **only one output file should be defined** under the `monitor` section. The Illuminator will automatically append the simulation ID number to the output filename, ensuring results from different simulations do not overwrite each other.
+
+For example:
+```yaml
+monitor:
+  output_file: "results/simulation_output.csv"
+```
+will produce:
+```
+results/simulation_output_1.csv
+results/simulation_output_2.csv
+results/simulation_output_3.csv
+...
+```
+
 ## Run locally
+
+You can run Illuminator simulations in parallel in your machine if **OpenMPI** (or another MPI implementation) is installed and accessible to Python via `mpi4py`.
+
+<details>
+<summary> Installation of OpenMPI</summary>
+
+
+**Linux**
+```shell
+sudo apt install openmpi-bin libopenmpi-dev
+```
+
+**MacOS**
+```shell
+brew install open-mpi
+```
+
+**Windows**
+1. Install Microsoft MPI (MS-MPI) from the [Microsoft's website](https://learn.microsoft.com/en-us/message-passing-interface/microsoft-mpi)
+2. Add the MPI `bin` directory (e.g., `C:\Program Files\Microsoft MPI\Bin`) to your system `PATH`
+
+</details>
+
+```shell
+# Clone the repository
+git clone https://github.com/Illuminator-team/Illuminator.git
+cd Illuminator
+
+# Checkout the dev-mpi-prallel branch (feature currently only available there)
+git checkout dev-mpi-parallel
+
+# Install the dependencies in a Conda environment
+conda env create -f environment.yml
+conda activate illuminator
+
+# Uninstall the illuminator that comes from environment.yml (from PyPi)
+pip uninstall illuminator
+
+# Build and install illuminator from the dev-mpi-parallel branch
+pip install .
+
+# Run all simulations defined in a multi-parameter scenario file
+mpirun -np 4 illuminator scenario run_parallel myscenario.yaml
+```
+
 
 ## Run in DelftBlue
