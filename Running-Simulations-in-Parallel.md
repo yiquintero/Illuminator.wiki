@@ -240,3 +240,29 @@ Submit the job with:
 ```
 sbatch run_illuminator.sh
 ```
+
+## Tests
+
+Tests to ensure the feature behaves as expected were added to `tests/parallel_scenarios`. A local **OpenMPI** (or another MPI implementation) installation is needed to run the tests. All the data needed to run the tests is located in tests/parallel_scenarios/data.
+
+```shell
+# Clone the repository
+git clone https://github.com/Illuminator-team/Illuminator.git
+cd Illuminator
+
+# Checkout the dev-mpi-prallel branch (feature currently only available there)
+git checkout dev-mpi-parallel
+
+# Install the dependencies in a Conda environment
+conda env create -f environment.yml
+conda activate illuminator
+
+# Uninstall the illuminator that comes from environment.yml (from PyPi)
+pip uninstall illuminator
+
+# Build and install illuminator from the dev-mpi-parallel branch
+pip install .
+
+# Run the tests
+pytest tests/parallel_scenarios
+```
